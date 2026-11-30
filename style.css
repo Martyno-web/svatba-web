@@ -582,7 +582,6 @@ h1 {
   /* Odstup roste s výškou displeje — na vysokém telefonu slogan
      zřetelně odsedne od data a místa, na nízkém se sestava nenatlačí. */
   margin: clamp(var(--space-m), 6vh, 72px) 0 0;
-  max-width: 22ch; /* mobil: smí se zalomit do dvou řádků */
 }
 
 @media (min-width: 1000px) {
