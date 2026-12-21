@@ -3,12 +3,12 @@
 <body><p id="status" role="status">Načítáme hru…</p><script>
 (async()=>{
  try{
- const parts=await Promise.all(Array.from({length:9},(_,i)=>fetch('./hra-data/'+([1,8].includes(i)?'1ff65c16-':i===0?'71c223bc-':'part-')+i+'.txt?v=1ff65c16',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.text()})));
+ const parts=await Promise.all(Array.from({length:9},(_,i)=>fetch('./hra-data/'+(i===8?'2259c6bc-':i===1?'1ff65c16-':i===0?'71c223bc-':'part-')+i+'.txt?v=2259c6bc',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.text()})));
  const binary=atob(parts.join(''));
  const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
- if(bytes.length!==7898203)throw Error('Invalid size');
+ if(bytes.length!==7906702)throw Error('Invalid size');
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
- if(digest!=='1ff65c1695cc14ff29abd4f8fc8960501b8db2030c95adee947fc0c2ccbbc660')throw Error('Invalid checksum');
+ if(digest!=='2259c6bc08e253b1d502a6417b5119df810eeede3c4dd0accd8563f9b3d3e671')throw Error('Invalid checksum');
  const html=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
  document.open();document.write(html);document.close();
  }catch(e){document.getElementById('status').textContent='Hru se nepodařilo načíst. Zkuste obnovit stránku.';console.error(e)}
