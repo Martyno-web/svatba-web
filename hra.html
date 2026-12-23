@@ -3,12 +3,13 @@
 <body><p id="status" role="status">Načítáme hru…</p><script>
 (async()=>{
  try{
- const parts=await Promise.all(Array.from({length:10},(_,i)=>fetch('./hra-data/'+(i>=8?'ea8c3fe7-':i===1?'1ff65c16-':i===0?'71c223bc-':'part-')+i+'.txt?v=ea8c3fe7',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.text()})));
- const binary=atob(parts.join(''));
- const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
- if(bytes.length!==8067002)throw Error('Invalid size');
+ const parts=await Promise.all(Array.from({length:10},(_,i)=>fetch('./hra-data/'+(i>=8||i===1?'20f82b8b-':i===0?'71c223bc-':'part-')+i+'.txt?v=20f82b8b',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.text()})));
+ const chunks=parts.map(part=>Uint8Array.from(atob(part),c=>c.charCodeAt(0)));
+ const bytes=new Uint8Array(chunks.reduce((n,chunk)=>n+chunk.length,0));
+ let offset=0; for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+ if(bytes.length!==8067173)throw Error('Invalid size');
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
- if(digest!=='ea8c3fe7057bf2b99dddf0e556a76cc810db4dd7d1b047b709534883e04f1417')throw Error('Invalid checksum');
+ if(digest!=='20f82b8b31b92a1c445c54432ccf0d6987ce6c88556a493248c706e686fe683a')throw Error('Invalid checksum');
  const html=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
  document.open();document.write(html);document.close();
  }catch(e){document.getElementById('status').textContent='Hru se nepodařilo načíst. Zkuste obnovit stránku.';console.error(e)}
