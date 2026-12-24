@@ -7,6 +7,10 @@ const dmcStart=html.indexOf('function coupe(){motorTrim();');
 const dmcEnd=html.indexOf('\nfunction carLeaves(t){',dmcStart);
 if(dmcStart<0||dmcEnd<0||html.split('function coupe(){motorTrim();').length!==2||html.includes('function dmcInteriorMesh(')||html.split('</head>').length!==2)throw Error('Neplatné ukotvení grafické vrstvy');
 const modelHtml=html.slice(0,dmcStart)+presentation.dmcModel+html.slice(dmcEnd);
-const styledHtml=modelHtml.replace('</head>',()=>'<style id="cinematic-menu">'+presentation.menuCSS+'</style></head>').replace(/(<img\b[^>]*\bid="hero"[^>]*\bsrc=")[^"]*(")/,(_,a,b)=>a+presentation.hero+b);
+const carYawAnchor='const carYaw=2.06,carFloor=';
+if(modelHtml.split(carYawAnchor).length!==2)throw Error('Neplatné ukotvení natočení vozu');
+// Align the existing DeLorean with the local road tangent; preserve its position and all shared collision/door transforms.
+const alignedHtml=modelHtml.replace(carYawAnchor,'const carYaw=Math.atan2(1,lane(car.x)[2]),carFloor=');
+const styledHtml=alignedHtml.replace('</head>',()=>'<style id="cinematic-menu">'+presentation.menuCSS+'</style></head>').replace(/(<img\b[^>]*\bid="hero"[^>]*\bsrc=")[^"]*(")/,(_,a,b)=>a+presentation.hero+b);
 if(!styledHtml.includes('src="'+presentation.hero+'"')||!styledHtml.includes('id="cinematic-menu"'))throw Error('Chybí filmový úvod');
 document.open();document.write(styledHtml);document.close()}catch(e){document.querySelector('#status').textContent='Hru se nepodařilo načíst. Obnov stránku a zkus to znovu.';const button=document.createElement('button');button.textContent='Načíst znovu';button.onclick=()=>location.reload();document.querySelector('main').append(button);console.error(e)}})();</script></body></html>
