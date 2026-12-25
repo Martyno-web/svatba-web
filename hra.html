@@ -5,15 +5,22 @@ for(const [start,end,value] of worldPatches){if(!Number.isInteger(start)||!Numbe
 worldPieces.push(html.slice(worldCursor));const revisedHtml=worldPieces.join('');
 const worldEncoded=new TextEncoder().encode(revisedHtml);
 if(worldEncoded.length!==12313555||await hash(worldEncoded)!=='8567f3a5f8ff013072f0a885e4cc87fa6b5d18be8e695d6f6895d376c92443d4')throw Error('Nesouhlasí kontrolní součet revize světa');
+const lr=await fetch('./game-build/20261223-region/leaderboard-16079cdb.json?v=16079cdb',{cache:'no-store'});
+if(!lr.ok)throw Error('HTTP '+lr.status);
+const lbPatches=await lr.json();let lbCursor=0,lbPieces=[];
+for(const [start,end,value] of lbPatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<lbCursor||end<start||end>revisedHtml.length||typeof value!=='string')throw Error('Neplatná revize žebříčku');lbPieces.push(revisedHtml.slice(lbCursor,start),value);lbCursor=end}
+lbPieces.push(revisedHtml.slice(lbCursor));const leaderboardHtml=lbPieces.join('');
+const lbEncoded=new TextEncoder().encode(leaderboardHtml);
+if(lbEncoded.length!==12323277||await hash(lbEncoded)!=='16079cdb99f0f1e9399520bcab52df74e1b3495d2398b7d779a7e5bd20a505b8')throw Error('Nesouhlasí kontrolní součet žebříčku');
 /* Preserve presentation layer across future map and character updates. Apply only after validating game data. */
 const pr=await fetch('./game-build/presentation-cinematic.json?v=20261223-cinematic',{cache:'no-store'});
 if(!pr.ok)throw Error('HTTP '+pr.status);
 const presentation=await pr.json();
 if(presentation.hero!=='./images/minuta-navic-cinematic-menu.png'||typeof presentation.menuCSS!=='string'||typeof presentation.dmcModel!=='string')throw Error('Neplatná grafická vrstva');
-const dmcStart=revisedHtml.indexOf('function coupe(){motorTrim();');
-const dmcEnd=revisedHtml.indexOf('\nfunction carLeaves(t){',dmcStart);
-if(dmcStart<0||dmcEnd<0||revisedHtml.split('function coupe(){motorTrim();').length!==2||revisedHtml.includes('function dmcInteriorMesh(')||revisedHtml.split('</head>').length!==2||!revisedHtml.includes('const carYaw=Math.atan2(1,lane(car.x)[2]),carFloor='))throw Error('Neplatné ukotvení grafické vrstvy');
-const alignedHtml=revisedHtml.slice(0,dmcStart)+presentation.dmcModel+revisedHtml.slice(dmcEnd);
+const dmcStart=leaderboardHtml.indexOf('function coupe(){motorTrim();');
+const dmcEnd=leaderboardHtml.indexOf('\nfunction carLeaves(t){',dmcStart);
+if(dmcStart<0||dmcEnd<0||leaderboardHtml.split('function coupe(){motorTrim();').length!==2||leaderboardHtml.includes('function dmcInteriorMesh(')||leaderboardHtml.split('</head>').length!==2||!leaderboardHtml.includes('const carYaw=Math.atan2(1,lane(car.x)[2]),carFloor='))throw Error('Neplatné ukotvení grafické vrstvy');
+const alignedHtml=leaderboardHtml.slice(0,dmcStart)+presentation.dmcModel+leaderboardHtml.slice(dmcEnd);
 const styledHtml=alignedHtml.replace('</head>',()=>'<style id="cinematic-menu">'+presentation.menuCSS+'</style></head>').replace(/(<img\b[^>]*\bid="hero"[^>]*\bsrc=")[^"]*(")/,(_,a,b)=>a+presentation.hero+b);
 if(!styledHtml.includes('src="'+presentation.hero+'"')||!styledHtml.includes('id="cinematic-menu"'))throw Error('Chybí filmový úvod');
 document.open();document.write(styledHtml);document.close()}catch(e){document.querySelector('#status').textContent='Hru se nepodařilo načíst. Obnov stránku a zkus to znovu.';const button=document.createElement('button');button.textContent='Načíst znovu';button.onclick=()=>location.reload();document.querySelector('main').append(button);console.error(e)}})();</script></body></html>
