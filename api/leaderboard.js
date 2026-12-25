@@ -1,4 +1,5 @@
 // Shared wedding-game leaderboard. Server-side credentials only.
+// Production Redis integration connected; rebuild to load the project's runtime environment.
 const BOARD='jm:{leaderboard}:scores', NAMES='jm:{leaderboard}:names';
 const listScript="local rows=redis.call('ZREVRANGE',KEYS[1],0,99,'WITHSCORES'); local out={}; for i=1,#rows,2 do local n=redis.call('HGET',KEYS[2],rows[i]); if n then table.insert(out,n);table.insert(out,rows[i+1]);end end;return out";
 const writeScript="local old=redis.call('ZSCORE',KEYS[1],ARGV[1]); if not old or tonumber(ARGV[3])>tonumber(old) then redis.call('ZADD',KEYS[1],ARGV[3],ARGV[1]);redis.call('HSET',KEYS[2],ARGV[1],ARGV[2]);end; "+listScript;
