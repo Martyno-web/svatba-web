@@ -33,15 +33,22 @@ for(const [start,end,value] of boardPatches){if(!Number.isInteger(start)||!Numbe
 boardPieces.push(scoreHtml.slice(boardCursor));const boardHtml=boardPieces.join('');
 const boardEncoded=new TextEncoder().encode(boardHtml);
 if(boardEncoded.length!==12326485||await hash(boardEncoded)!=='95308b14da2ca6cd5f73821d82f33a066780058f3efdeb8ba6b77f62e282208d')throw Error('Nesouhlasí kontrolní součet tabule');
+const dr=await fetch('./game-build/20261223-region/duck-arcade-03466065.json?v=03466065',{cache:'no-store'});
+if(!dr.ok)throw Error('HTTP '+dr.status);
+const duckPatches=await dr.json();let duckCursor=0,duckPieces=[];
+for(const [start,end,value] of duckPatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<duckCursor||end<start||end>boardHtml.length||typeof value!=='string')throw Error('Neplatná revize střelnice');duckPieces.push(boardHtml.slice(duckCursor,start),value);duckCursor=end}
+duckPieces.push(boardHtml.slice(duckCursor));const duckHtml=duckPieces.join('');
+const duckEncoded=new TextEncoder().encode(duckHtml);
+if(duckEncoded.length!==12338283||await hash(duckEncoded)!=='034660652222cff4b184c416b51184ca15019e3a90116cc90efd0b88708bcdec')throw Error('Nesouhlasí kontrolní součet střelnice');
 /* Preserve presentation layer across future map and character updates. Apply only after validating game data. */
 const pr=await fetch('./game-build/presentation-cinematic.json?v=20261223-cinematic',{cache:'no-store'});
 if(!pr.ok)throw Error('HTTP '+pr.status);
 const presentation=await pr.json();
 if(presentation.hero!=='./images/minuta-navic-cinematic-menu.png'||typeof presentation.menuCSS!=='string'||typeof presentation.dmcModel!=='string')throw Error('Neplatná grafická vrstva');
-const dmcStart=boardHtml.indexOf('function coupe(){motorTrim();');
-const dmcEnd=boardHtml.indexOf('\nfunction carLeaves(t){',dmcStart);
-if(dmcStart<0||dmcEnd<0||boardHtml.split('function coupe(){motorTrim();').length!==2||boardHtml.includes('function dmcInteriorMesh(')||boardHtml.split('</head>').length!==2||!boardHtml.includes('const carYaw=Math.atan2(1,lane(car.x)[2]),carFloor='))throw Error('Neplatné ukotvení grafické vrstvy');
-const alignedHtml=boardHtml.slice(0,dmcStart)+presentation.dmcModel+boardHtml.slice(dmcEnd);
+const dmcStart=duckHtml.indexOf('function coupe(){motorTrim();');
+const dmcEnd=duckHtml.indexOf('\nfunction carLeaves(t){',dmcStart);
+if(dmcStart<0||dmcEnd<0||duckHtml.split('function coupe(){motorTrim();').length!==2||duckHtml.includes('function dmcInteriorMesh(')||duckHtml.split('</head>').length!==2||!duckHtml.includes('const carYaw=Math.atan2(1,lane(car.x)[2]),carFloor='))throw Error('Neplatné ukotvení grafické vrstvy');
+const alignedHtml=duckHtml.slice(0,dmcStart)+presentation.dmcModel+duckHtml.slice(dmcEnd);
 const styledHtml=alignedHtml.replace('</head>',()=>'<style id="cinematic-menu">'+presentation.menuCSS+'</style></head>').replace(/(<img\b[^>]*\bid="hero"[^>]*\bsrc=")[^"]*(")/,(_,a,b)=>a+presentation.hero+b);
 if(!styledHtml.includes('src="'+presentation.hero+'"')||!styledHtml.includes('id="cinematic-menu"'))throw Error('Chybí filmový úvod');
 document.open();document.write(styledHtml);document.close()}catch(e){document.querySelector('#status').textContent='Hru se nepodařilo načíst. Obnov stránku a zkus to znovu.';const button=document.createElement('button');button.textContent='Načíst znovu';button.onclick=()=>location.reload();document.querySelector('main').append(button);console.error(e)}})();</script></body></html>
