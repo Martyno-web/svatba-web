@@ -1,67 +1,71 @@
-<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Minuta navíc · Jitkovský mlýn</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#152b23;color:#fff9e9;font:17px system-ui}main{text-align:center;padding:24px}button{padding:10px 20px}</style></head><body><main><h1>Minuta navíc</h1><p id="status">Načítám rozšířený Jitkovský mlýn…</p><progress id="progress" max="9" value="0"></progress></main><script>(async()=>{try{let count=0;const buffers=await Promise.all(Array.from({length:9},(_,i)=>fetch('game-build/20261223-region/part-'+i+'.bin').then(async r=>{if(!r.ok)throw Error('HTTP '+r.status);let a=await r.arrayBuffer();document.querySelector('#progress').value=++count;return new Uint8Array(a)})));const all=new Uint8Array(buffers.reduce((n,a)=>n+a.length,0));let offset=0;for(const a of buffers){all.set(a,offset);offset+=a.length}if(all.length!==12298903)throw Error('Neúplná data');const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(await hash(all)!=='823206408ea1e94a6e88163a897e578222b07591bb235a0c220f7a330d142777')throw Error('Nesouhlasí kontrolní součet základu');const base=new TextDecoder('utf-8',{fatal:true}).decode(all);const rr=await fetch('game-build/20261223-region/character-87f87626.json?v=87f87626',{cache:'no-store'});if(!rr.ok)throw Error('HTTP '+rr.status);const patches=await rr.json();let cursor=0,pieces=[];for(const [start,end,value] of patches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<cursor||end<start||end>base.length||typeof value!=='string')throw Error('Neplatná aktualizace');pieces.push(base.slice(cursor,start),value);cursor=end}pieces.push(base.slice(cursor));const html=pieces.join('');const encoded=new TextEncoder().encode(html);if(encoded.length!==12306105||await hash(encoded)!=='87f87626b7b908a9ba885a0ce3601d816b5caf657030197c8a906f69e19b2f5f')throw Error('Nesouhlasí kontrolní součet aktualizace');const wr=await fetch('./game-build/20261223-region/world-revision-8567f3a5.json?v=8567f3a5',{cache:'no-store'});
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Minuta navíc · Jitkovský mlýn</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#152b23;color:#fff9e9;font:17px system-ui}main{text-align:center;padding:24px}button{padding:10px 20px}</style></head><body><main><h1>Minuta navíc</h1><p id="status">Načítám rozšířený Jitkovský mlýn…</p><progress id="progress" max="9" value="0"></progress></main><script>(async()=>{
+const status=document.querySelector('#status'),progress=document.querySelector('#progress');
+const retryFetch=async(url,options={})=>{let error;for(let attempt=0;attempt<3;attempt++){const ctl=new AbortController();const timeout=setTimeout(()=>ctl.abort(),25000);try{const r=await fetch(url,{...options,signal:ctl.signal,...(attempt?{cache:'reload'}:{})});if(!r.ok)throw Error('HTTP '+r.status);return r}catch(e){error=e;if(attempt<2){status.textContent='Opakuji přenos dat…';await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)))}}finally{clearTimeout(timeout)}}throw Error(url+': '+String(error))};
+try{let count=0;const buffers=new Array(9);for(let start=0;start<9;start+=3){await Promise.all(Array.from({length:Math.min(3,9-start)},async(_,k)=>{const index=start+k;const r=await retryFetch('game-build/20261223-region/part-'+index+'.bin');buffers[index]=new Uint8Array(await r.arrayBuffer());progress.value=++count;status.textContent='Načítám rozšířený Jitkovský mlýn… '+count+'/9'}))}
+status.textContent='Ověřuji a sestavuji herní data…';const all=new Uint8Array(buffers.reduce((n,a)=>n+a.length,0));let offset=0;for(const a of buffers){all.set(a,offset);offset+=a.length}if(all.length!==12298903)throw Error('Neúplná data');const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(await hash(all)!=='823206408ea1e94a6e88163a897e578222b07591bb235a0c220f7a330d142777')throw Error('Nesouhlasí kontrolní součet základu');const base=new TextDecoder('utf-8',{fatal:true}).decode(all);const rr=await retryFetch('game-build/20261223-region/character-87f87626.json?v=87f87626',{cache:'no-store'});if(!rr.ok)throw Error('HTTP '+rr.status);const patches=await rr.json();let cursor=0,pieces=[];for(const [start,end,value] of patches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<cursor||end<start||end>base.length||typeof value!=='string')throw Error('Neplatná aktualizace');pieces.push(base.slice(cursor,start),value);cursor=end}pieces.push(base.slice(cursor));const html=pieces.join('');const encoded=new TextEncoder().encode(html);if(encoded.length!==12306105||await hash(encoded)!=='87f87626b7b908a9ba885a0ce3601d816b5caf657030197c8a906f69e19b2f5f')throw Error('Nesouhlasí kontrolní součet aktualizace');const wr=await retryFetch('./game-build/20261223-region/world-revision-8567f3a5.json?v=8567f3a5',{cache:'no-store'});
 if(!wr.ok)throw Error('HTTP '+wr.status);
 const worldPatches=await wr.json();let worldCursor=0,worldPieces=[];
 for(const [start,end,value] of worldPatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<worldCursor||end<start||end>html.length||typeof value!=='string')throw Error('Neplatná revize světa');worldPieces.push(html.slice(worldCursor,start),value);worldCursor=end}
 worldPieces.push(html.slice(worldCursor));const revisedHtml=worldPieces.join('');
 const worldEncoded=new TextEncoder().encode(revisedHtml);
 if(worldEncoded.length!==12313555||await hash(worldEncoded)!=='8567f3a5f8ff013072f0a885e4cc87fa6b5d18be8e695d6f6895d376c92443d4')throw Error('Nesouhlasí kontrolní součet revize světa');
-const lr=await fetch('./game-build/20261223-region/leaderboard-16079cdb.json?v=16079cdb',{cache:'no-store'});
+const lr=await retryFetch('./game-build/20261223-region/leaderboard-16079cdb.json?v=16079cdb',{cache:'no-store'});
 if(!lr.ok)throw Error('HTTP '+lr.status);
 const lbPatches=await lr.json();let lbCursor=0,lbPieces=[];
 for(const [start,end,value] of lbPatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<lbCursor||end<start||end>revisedHtml.length||typeof value!=='string')throw Error('Neplatná revize žebříčku');lbPieces.push(revisedHtml.slice(lbCursor,start),value);lbCursor=end}
 lbPieces.push(revisedHtml.slice(lbCursor));const leaderboardHtml=lbPieces.join('');
 const lbEncoded=new TextEncoder().encode(leaderboardHtml);
 if(lbEncoded.length!==12323277||await hash(lbEncoded)!=='16079cdb99f0f1e9399520bcab52df74e1b3495d2398b7d779a7e5bd20a505b8')throw Error('Nesouhlasí kontrolní součet žebříčku');
-const mr=await fetch('./game-build/20261223-region/menu-c1b42dd5.json?v=c1b42dd5',{cache:'no-store'});
+const mr=await retryFetch('./game-build/20261223-region/menu-c1b42dd5.json?v=c1b42dd5',{cache:'no-store'});
 if(!mr.ok)throw Error('HTTP '+mr.status);
 const menuPatches=await mr.json();let menuCursor=0,menuPieces=[];
 for(const [start,end,value] of menuPatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<menuCursor||end<start||end>leaderboardHtml.length||typeof value!=='string')throw Error('Neplatná revize menu');menuPieces.push(leaderboardHtml.slice(menuCursor,start),value);menuCursor=end}
 menuPieces.push(leaderboardHtml.slice(menuCursor));const menuHtml=menuPieces.join('');
 const menuEncoded=new TextEncoder().encode(menuHtml);
 if(menuEncoded.length!==12322991||await hash(menuEncoded)!=='c1b42dd5b2bac4d11818590e2f904a4c2b6431e19bb9e674300ee0f57a20927f')throw Error('Nesouhlasí kontrolní součet menu');
-const sr=await fetch('./game-build/20261223-region/dual-score-a4173460.json?v=a4173460',{cache:'no-store'});
+const sr=await retryFetch('./game-build/20261223-region/dual-score-a4173460.json?v=a4173460',{cache:'no-store'});
 if(!sr.ok)throw Error('HTTP '+sr.status);
 const scorePatches=await sr.json();let scoreCursor=0,scorePieces=[];
 for(const [start,end,value] of scorePatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<scoreCursor||end<start||end>menuHtml.length||typeof value!=='string')throw Error('Neplatná revize skóre');scorePieces.push(menuHtml.slice(scoreCursor,start),value);scoreCursor=end}
 scorePieces.push(menuHtml.slice(scoreCursor));const scoreHtml=scorePieces.join('');
 const scoreEncoded=new TextEncoder().encode(scoreHtml);
 if(scoreEncoded.length!==12327240||await hash(scoreEncoded)!=='a41734600d15276681a60864fa511404c6e9356ec9cdf7cd46010216c2de999a')throw Error('Nesouhlasí kontrolní součet skóre');
-const br=await fetch('./game-build/20261223-region/board-only-95308b14.json?v=95308b14',{cache:'no-store'});
+const br=await retryFetch('./game-build/20261223-region/board-only-95308b14.json?v=95308b14',{cache:'no-store'});
 if(!br.ok)throw Error('HTTP '+br.status);
 const boardPatches=await br.json();let boardCursor=0,boardPieces=[];
 for(const [start,end,value] of boardPatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<boardCursor||end<start||end>scoreHtml.length||typeof value!=='string')throw Error('Neplatná revize tabule');boardPieces.push(scoreHtml.slice(boardCursor,start),value);boardCursor=end}
 boardPieces.push(scoreHtml.slice(boardCursor));const boardHtml=boardPieces.join('');
 const boardEncoded=new TextEncoder().encode(boardHtml);
 if(boardEncoded.length!==12326485||await hash(boardEncoded)!=='95308b14da2ca6cd5f73821d82f33a066780058f3efdeb8ba6b77f62e282208d')throw Error('Nesouhlasí kontrolní součet tabule');
-const dr=await fetch('./game-build/20261223-region/duck-arcade-03466065.json?v=03466065',{cache:'no-store'});
+const dr=await retryFetch('./game-build/20261223-region/duck-arcade-03466065.json?v=03466065',{cache:'no-store'});
 if(!dr.ok)throw Error('HTTP '+dr.status);
 const duckPatches=await dr.json();let duckCursor=0,duckPieces=[];
 for(const [start,end,value] of duckPatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<duckCursor||end<start||end>boardHtml.length||typeof value!=='string')throw Error('Neplatná revize střelnice');duckPieces.push(boardHtml.slice(duckCursor,start),value);duckCursor=end}
 duckPieces.push(boardHtml.slice(duckCursor));const duckHtml=duckPieces.join('');
 const duckEncoded=new TextEncoder().encode(duckHtml);
 if(duckEncoded.length!==12338283||await hash(duckEncoded)!=='034660652222cff4b184c416b51184ca15019e3a90116cc90efd0b88708bcdec')throw Error('Nesouhlasí kontrolní součet střelnice');
-const deluxeResponse=await fetch('./game-build/20261223-region/duck-deluxe-39820f69.json?v=39820f69',{cache:'no-store'});
+const deluxeResponse=await retryFetch('./game-build/20261223-region/duck-deluxe-39820f69.json?v=39820f69',{cache:'no-store'});
 if(!deluxeResponse.ok)throw Error('HTTP '+deluxeResponse.status);
 const deluxePatches=await deluxeResponse.json();let deluxeCursor=0,deluxePieces=[];
 for(const [start,end,value] of deluxePatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<deluxeCursor||end<start||end>duckHtml.length||typeof value!=='string')throw Error('Neplatná revize kachní olympiády');deluxePieces.push(duckHtml.slice(deluxeCursor,start),value);deluxeCursor=end}
 deluxePieces.push(duckHtml.slice(deluxeCursor));const deluxeHtml=deluxePieces.join('');
 const deluxeEncoded=new TextEncoder().encode(deluxeHtml);
 if(deluxeEncoded.length!==12349704||await hash(deluxeEncoded)!=='39820f69aac08098860fb2f9f72e09316d14ead629b7139f9bc3e107ec04f221')throw Error('Nesouhlasí kontrolní součet kachní olympiády');
-const tr=await fetch('./game-build/20261223-region/three-records-eb024a5f.json?v=eb024a5f',{cache:'no-store'});
+const tr=await retryFetch('./game-build/20261223-region/three-records-eb024a5f.json?v=eb024a5f',{cache:'no-store'});
 if(!tr.ok)throw Error('HTTP '+tr.status);
 const threePatches=await tr.json();let threeCursor=0,threePieces=[];
 for(const [start,end,value] of threePatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<threeCursor||end<start||end>deluxeHtml.length||typeof value!=='string')throw Error('Neplatná revize žebříčků');threePieces.push(deluxeHtml.slice(threeCursor,start),value);threeCursor=end}
 threePieces.push(deluxeHtml.slice(threeCursor));const threeHtml=threePieces.join('');
 const threeEncoded=new TextEncoder().encode(threeHtml);
 if(threeEncoded.length!==12350262||await hash(threeEncoded)!=='eb024a5f7b0d36116bc3d1905f888bcedbfa5645d8d448d1f7c95b8a20ce7858')throw Error('Nesouhlasí kontrolní součet žebříčků');
-const namesResponse=await fetch('./game-build/20261223-region/character-names-aefdf062.json?v=aefdf062',{cache:'no-store'});
+const namesResponse=await retryFetch('./game-build/20261223-region/character-names-aefdf062.json?v=aefdf062',{cache:'no-store'});
 if(!namesResponse.ok)throw Error('HTTP '+namesResponse.status);
 const namesPatches=await namesResponse.json();let namesCursor=0,namesPieces=[];
 for(const [start,end,value] of namesPatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<namesCursor||end<start||end>threeHtml.length||typeof value!=='string')throw Error('Neplatná revize postav');namesPieces.push(threeHtml.slice(namesCursor,start),value);namesCursor=end}
 namesPieces.push(threeHtml.slice(namesCursor));const namesHtml=namesPieces.join('');
 const namesEncoded=new TextEncoder().encode(namesHtml);
 if(namesEncoded.length!==12350264||await hash(namesEncoded)!=='aefdf062b27749d72a0b6cb0956011e4d023fc01af87525944837a6a20b00d1d')throw Error('Nesouhlasí kontrolní součet postav');
-const spatialResponse=await fetch('./game-build/20261226-audio/spatial-4edcdea2.json?v=4edcdea2',{cache:'no-store'});
+const spatialResponse=await retryFetch('./game-build/20261226-audio/spatial-4edcdea2.json?v=4edcdea2',{cache:'no-store'});
 if(!spatialResponse.ok)throw Error('HTTP '+spatialResponse.status);
 const spatialPatches=await spatialResponse.json();let spatialCursor=0,spatialPieces=[];
 for(const [start,end,value] of spatialPatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<spatialCursor||end<start||end>namesHtml.length||typeof value!=='string')throw Error('Neplatná revize zvuku a stáda');spatialPieces.push(namesHtml.slice(spatialCursor,start),value);spatialCursor=end}
@@ -69,7 +73,7 @@ spatialPieces.push(namesHtml.slice(spatialCursor));const spatialHtml=spatialPiec
 const spatialEncoded=new TextEncoder().encode(spatialHtml);
 if(spatialEncoded.length!==12368089||await hash(spatialEncoded)!=='4edcdea2e2a449ed36ce9e0bf1ecdbcff53f180baf962ee06567d89114d5c0da')throw Error('Nesouhlasí kontrolní součet zvuku a stáda');
 /* Preserve presentation layer across future map and character updates. Apply only after validating game data. */
-const pr=await fetch('./game-build/presentation-cinematic.json?v=20261223-cinematic',{cache:'no-store'});
+const pr=await retryFetch('./game-build/presentation-cinematic.json?v=20261223-cinematic',{cache:'no-store'});
 if(!pr.ok)throw Error('HTTP '+pr.status);
 const presentation=await pr.json();
 if(presentation.hero!=='./images/minuta-navic-cinematic-menu.png'||typeof presentation.menuCSS!=='string'||typeof presentation.dmcModel!=='string')throw Error('Neplatná grafická vrstva');
