@@ -80,15 +80,22 @@ for(const [start,end,value] of dinosaurPatches){if(!Number.isInteger(start)||!Nu
 dinosaurPieces.push(spatialLines.slice(dinosaurCursor).join(''));const dinosaurHtml=dinosaurPieces.join('');
 const dinosaurEncoded=new TextEncoder().encode(dinosaurHtml);
 if(dinosaurEncoded.length!==12374627||await hash(dinosaurEncoded)!=='b45fef34e236dd3e355e0514ec1e89f99898c78c264b8f69d5bda62424a99d5c')throw Error('Nesouhlasí kontrolní součet nové verze');
+const redesignResponse=await retryFetch('./game-build/20261227-character-redesign/redesign-84338cda.json?v=84338cda',{cache:'no-store'});
+if(!redesignResponse.ok)throw Error('HTTP '+redesignResponse.status);
+const redesignPatches=await redesignResponse.json();let redesignCursor=0,redesignPieces=[];
+for(const [start,end,value] of redesignPatches){if(!Number.isInteger(start)||!Number.isInteger(end)||start<redesignCursor||end<start||end>dinosaurHtml.length||typeof value!=='string')throw Error('Neplatná revize postav');redesignPieces.push(dinosaurHtml.slice(redesignCursor,start),value);redesignCursor=end}
+redesignPieces.push(dinosaurHtml.slice(redesignCursor));const redesignHtml=redesignPieces.join('');
+const redesignEncoded=new TextEncoder().encode(redesignHtml);
+if(redesignEncoded.length!==12383814||await hash(redesignEncoded)!=='84338cda3889609c828c3128b48ec46682947b8e9880afb51bd392e70e3d80dc')throw Error('Nesouhlasí kontrolní součet nové geometrie');
 /* Preserve presentation layer across future map and character updates. Apply only after validating game data. */
 const pr=await retryFetch('./game-build/presentation-cinematic.json?v=20261223-cinematic',{cache:'no-store'});
 if(!pr.ok)throw Error('HTTP '+pr.status);
 const presentation=await pr.json();
 if(presentation.hero!=='./images/minuta-navic-cinematic-menu.png'||typeof presentation.menuCSS!=='string'||typeof presentation.dmcModel!=='string')throw Error('Neplatná grafická vrstva');
-const dmcStart=dinosaurHtml.indexOf('function coupe(){motorTrim();');
-const dmcEnd=dinosaurHtml.indexOf('\nfunction carLeaves(t){',dmcStart);
-if(dmcStart<0||dmcEnd<0||dinosaurHtml.split('function coupe(){motorTrim();').length!==2||dinosaurHtml.includes('function dmcInteriorMesh(')||dinosaurHtml.split('</head>').length!==2||!dinosaurHtml.includes('const carYaw=Math.atan2(1,lane(car.x)[2]),carFloor='))throw Error('Neplatné ukotvení grafické vrstvy');
-const alignedHtml=dinosaurHtml.slice(0,dmcStart)+presentation.dmcModel+dinosaurHtml.slice(dmcEnd);
+const dmcStart=redesignHtml.indexOf('function coupe(){motorTrim();');
+const dmcEnd=redesignHtml.indexOf('\nfunction carLeaves(t){',dmcStart);
+if(dmcStart<0||dmcEnd<0||redesignHtml.split('function coupe(){motorTrim();').length!==2||redesignHtml.includes('function dmcInteriorMesh(')||redesignHtml.split('</head>').length!==2||!redesignHtml.includes('const carYaw=Math.atan2(1,lane(car.x)[2]),carFloor='))throw Error('Neplatné ukotvení grafické vrstvy');
+const alignedHtml=redesignHtml.slice(0,dmcStart)+presentation.dmcModel+redesignHtml.slice(dmcEnd);
 const styledHtml=alignedHtml.replace('</head>',()=>'<style id="cinematic-menu">'+presentation.menuCSS+'</style></head>').replace(/(<img\b[^>]*\bid="hero"[^>]*\bsrc=")[^"]*(")/,(_,a,b)=>a+presentation.hero+b);
 if(!styledHtml.includes('src="'+presentation.hero+'"')||!styledHtml.includes('id="cinematic-menu"'))throw Error('Chybí filmový úvod');
 document.open();document.write(styledHtml);document.close()}catch(e){document.querySelector('#status').textContent='Hru se nepodařilo načíst. Obnov stránku a zkus to znovu.';const button=document.createElement('button');button.textContent='Načíst znovu';button.onclick=()=>location.reload();document.querySelector('main').append(button);console.error(e)}})();</script></body></html>
