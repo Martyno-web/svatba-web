@@ -102,15 +102,24 @@ let creatureHtml=compactHtml;
 for(const edit of creatureEdits){if(!Array.isArray(edit)||edit.length!==2||typeof edit[0]!=='string'||typeof edit[1]!=='string'||!edit[0])throw Error('Neplatný formát revize zvířat');const [anchor,replacement]=edit,pos=creatureHtml.indexOf(anchor);if(pos<0||creatureHtml.indexOf(anchor,pos+anchor.length)>=0)throw Error('Neplatné ukotvení revize zvířat');creatureHtml=creatureHtml.slice(0,pos)+replacement+creatureHtml.slice(pos+anchor.length)}
 const creatureEncoded=new TextEncoder().encode(creatureHtml);
 if(creatureEncoded.length!==12380863||await hash(creatureEncoded)!=='11f67389253c54569c972ea8b5e312a9cce8050af96a51ea1764970f1dc693bb')throw Error('Nesouhlasí kontrolní součet zvířat a zvuku');
+const habitatResponse=await retryFetch('./game-build/20261228-creature-habitat/iteration2-5acbb0c9.txt?v=5acbb0c9',{cache:'no-store'});
+const habitatPatchText=await habitatResponse.text();
+if(await hash(new TextEncoder().encode(habitatPatchText))!=='5acbb0c9234dd0107c8efcce76ef8bfd4e4fc31a48aca6847f539d9fbdf7f4c7')throw Error('Nesouhlasí kontrolní součet druhé revize');
+const habitatEdits=habitatPatchText.trimEnd().split('\n').map(line=>JSON.parse(line));
+if(habitatEdits.length!==31)throw Error('Neúplná druhá revize');
+let habitatHtml=creatureHtml;
+for(const edit of habitatEdits){if(!Array.isArray(edit)||edit.length!==2||typeof edit[0]!=='string'||typeof edit[1]!=='string'||!edit[0])throw Error('Neplatný formát druhé revize');const [anchor,replacement]=edit,pos=habitatHtml.indexOf(anchor);if(pos<0||habitatHtml.indexOf(anchor,pos+anchor.length)>=0)throw Error('Neplatné ukotvení druhé revize');habitatHtml=habitatHtml.slice(0,pos)+replacement+habitatHtml.slice(pos+anchor.length)}
+const habitatEncoded=new TextEncoder().encode(habitatHtml);
+if(habitatEncoded.length!==12388965||await hash(habitatEncoded)!=='f69065a3ebf1c548beb3e16273c43083afe07ae28886ca912f9adf67f84130dc')throw Error('Nesouhlasí kontrolní součet druhé revize zvířat a vegetace');
 /* Preserve presentation layer across future map and character updates. Apply only after validating game data. */
 const pr=await retryFetch('./game-build/presentation-cinematic.json?v=20261223-cinematic',{cache:'no-store'});
 if(!pr.ok)throw Error('HTTP '+pr.status);
 const presentation=await pr.json();
 if(presentation.hero!=='./images/minuta-navic-cinematic-menu.png'||typeof presentation.menuCSS!=='string'||typeof presentation.dmcModel!=='string')throw Error('Neplatná grafická vrstva');
-const dmcStart=creatureHtml.indexOf('function coupe(){motorTrim();');
-const dmcEnd=creatureHtml.indexOf('\nfunction carLeaves(t){',dmcStart);
-if(dmcStart<0||dmcEnd<0||creatureHtml.split('function coupe(){motorTrim();').length!==2||creatureHtml.includes('function dmcInteriorMesh(')||creatureHtml.split('</head>').length!==2||!creatureHtml.includes('const carYaw=Math.atan2(1,lane(car.x)[2]),carFloor='))throw Error('Neplatné ukotvení grafické vrstvy');
-const alignedHtml=creatureHtml.slice(0,dmcStart)+presentation.dmcModel+creatureHtml.slice(dmcEnd);
+const dmcStart=habitatHtml.indexOf('function coupe(){motorTrim();');
+const dmcEnd=habitatHtml.indexOf('\nfunction carLeaves(t){',dmcStart);
+if(dmcStart<0||dmcEnd<0||habitatHtml.split('function coupe(){motorTrim();').length!==2||habitatHtml.includes('function dmcInteriorMesh(')||habitatHtml.split('</head>').length!==2||!habitatHtml.includes('const carYaw=Math.atan2(1,lane(car.x)[2]),carFloor='))throw Error('Neplatné ukotvení grafické vrstvy');
+const alignedHtml=habitatHtml.slice(0,dmcStart)+presentation.dmcModel+habitatHtml.slice(dmcEnd);
 const styledHtml=alignedHtml.replace('</head>',()=>'<style id="cinematic-menu">'+presentation.menuCSS+'</style></head>').replace(/(<img\b[^>]*\bid="hero"[^>]*\bsrc=")[^"]*(")/,(_,a,b)=>a+presentation.hero+b);
 if(!styledHtml.includes('src="'+presentation.hero+'"')||!styledHtml.includes('id="cinematic-menu"'))throw Error('Chybí filmový úvod');
 document.open();document.write(styledHtml);document.close()}catch(e){document.querySelector('#status').textContent='Hru se nepodařilo načíst. Obnov stránku a zkus to znovu.';const button=document.createElement('button');button.textContent='Načíst znovu';button.onclick=()=>location.reload();document.querySelector('main').append(button);console.error(e)}})();</script></body></html>
